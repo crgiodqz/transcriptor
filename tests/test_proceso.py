@@ -101,6 +101,14 @@ def test_json_lleva_el_mismo_nombre_que_el_srt(tmp_path):
     assert [p.name for p in escritos] == ["v (2).srt", "v (2).words.json"]
 
 
+def test_json_de_palabras_con_url_va_a_la_carpeta_de_salida(tmp_path):
+    url = Fuente("https://youtu.be/a", es_url=True, titulo="Mi video")
+    base = base_salida(url, "ale", str(tmp_path / "salida"), date(2026, 10, 4))
+    escritos, _ = guardar_subtitulos(_resultado_corto(), Formato(), base, srt=True, txt=False, palabras_json=True)
+    assert [p.name for p in escritos] == ["ale_2026-10-04_Mi_video.srt", "ale_2026-10-04_Mi_video.words.json"]
+    assert all(p.parent == tmp_path / "salida" for p in escritos)
+
+
 def test_json_sin_srt_y_con_acentos(tmp_path):
     r = Resultado("¿Cómo estás?", [Palabra("¿Cómo", 0, 0.3), Palabra("estás?", 0.3, 0.7)])
     escritos, _ = guardar_subtitulos(r, Formato(), tmp_path / "v", srt=False, txt=True, palabras_json=True)

@@ -104,6 +104,35 @@ def test_subtitulos_guarda_al_lado_del_video(ventana, tmp_path, audio_de_prueba)
 
 
 @requiere_ffmpeg
+def test_subtitulos_json_de_palabras_desde_ajustes(ventana, tmp_path, audio_de_prueba):
+    import json
+    video = audio_de_prueba(tmp_path / "Con json.wav", [("tono", 2)])
+    from app.ui.pantallas import PantallaAjustes
+    pantalla = ventana.findChildren(PantallaAjustes)[0]
+    assert not pantalla.chk_palabras.isChecked()          # apagado por defecto
+    pantalla.chk_palabras.setChecked(True)                # lo enciende el usuario
+    assert ventana.servicios.ajustes["exportar_palabras_json"] is True
+    p = ventana.subtitulos
+    p.entrada.agregar_archivos([str(video)])
+    p.iniciar()
+    esperar(lambda: not p.trabajando())
+    datos = json.loads((tmp_path / "Con json.words.json").read_text(encoding="utf-8"))
+    assert [d["text"] for d in datos] == ["Texto", "número", "1."]
+    assert datos[0] == {"text": "Texto", "start": 0.1, "end": 0.4}
+
+
+@requiere_ffmpeg
+def test_subtitulos_sin_json_si_la_opcion_esta_apagada(ventana, tmp_path, audio_de_prueba):
+    video = audio_de_prueba(tmp_path / "Sin json.wav", [("tono", 2)])
+    p = ventana.subtitulos
+    p.entrada.agregar_archivos([str(video)])
+    p.iniciar()
+    esperar(lambda: not p.trabajando())
+    assert (tmp_path / "Sin json.srt").exists()
+    assert not list(tmp_path.glob("*.json"))
+
+
+@requiere_ffmpeg
 def test_error_se_muestra_claro(ventana, tmp_path):
     roto = tmp_path / "roto.mp3"
     roto.write_bytes(b"nada")
