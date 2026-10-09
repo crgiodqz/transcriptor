@@ -26,6 +26,7 @@ DEFAULTS = {
     "modelo_subtitulos": "whisper-1",
     "salida_srt": True,
     "salida_txt": False,
+    "exportar_palabras_json": False,
     "env_importado": False,
 }
 

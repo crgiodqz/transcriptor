@@ -459,7 +459,7 @@ class PestanaSubtitulos(PestanaTrabajo):
         formato = Formato.desde_dict(self.s.ajustes["formato_subtitulos"])
         resultado = transcribir_fuente(fuente, ctx, avisar)
         base = base_salida(fuente, self._cliente_trabajo, self.s.ajustes["carpeta_salida"])
-        archivos, srt = guardar_subtitulos(resultado, formato, base, self._srt, self._txt)
+        archivos, srt = guardar_subtitulos(resultado, formato, base, self._srt, self._txt, self._palabras_json)
         return {"srt": srt, "texto": resultado.texto, "archivos": [str(a) for a in archivos],
                 "titulo": fuente.titulo, "es_url": fuente.es_url}
 
@@ -467,6 +467,7 @@ class PestanaSubtitulos(PestanaTrabajo):
         # Se toman al empezar (el trabajo corre en otro hilo).
         self._cliente_trabajo = self.cliente()
         self._srt, self._txt = self.chk_srt.isChecked(), self.chk_txt.isChecked()
+        self._palabras_json = bool(self.s.ajustes["exportar_palabras_json"])
         super().iniciar()
 
     def al_listo(self, id_, r):

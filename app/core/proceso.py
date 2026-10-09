@@ -1,4 +1,5 @@
 """El paso a paso de cada trabajo: conseguir el audio, prepararlo, transcribir y unir."""
+import json
 import re
 import shutil
 import tempfile
@@ -134,18 +135,32 @@ def base_salida(fuente: Fuente, cliente: str, carpeta_urls: str, hoy: date | Non
     return Path(carpeta_urls) / "_".join(partes)
 
 
+def a_json_palabras(palabras: list[Palabra]) -> str:
+    """Lista [{"text", "start", "end"}] con los tiempos (en segundos) del archivo completo."""
+    datos = [{"text": p.texto, "start": round(p.inicio, 3), "end": round(p.fin, 3)}
+             for p in palabras if p.texto.strip()]
+    return json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
+
+
 def guardar_subtitulos(resultado: Resultado, formato: Formato, base: Path,
-                       srt: bool, txt: bool) -> tuple[list[Path], str]:
-    """Escribe .srt y/o .txt. Devuelve (archivos escritos, contenido del SRT)."""
+                       srt: bool, txt: bool, palabras_json: bool = False) -> tuple[list[Path], str]:
+    """Escribe .srt, .txt y/o .words.json. Devuelve (archivos escritos, contenido del SRT)."""
     contenido_srt = a_srt(resegmentar(resultado.palabras or [], formato))
     base.parent.mkdir(parents=True, exist_ok=True)
     escritos = []
+    destino_srt = None
     if srt:
-        destino = ruta_libre(base, ".srt")
-        destino.write_text(contenido_srt, encoding="utf-8")
-        escritos.append(destino)
+        destino_srt = ruta_libre(base, ".srt")
+        destino_srt.write_text(contenido_srt, encoding="utf-8")
+        escritos.append(destino_srt)
     if txt:
         destino = ruta_libre(base, ".txt")
         destino.write_text(resultado.texto + "\n", encoding="utf-8")
+        escritos.append(destino)
+    if palabras_json:
+        # Mismo nombre que el .srt recién escrito ("v (2).srt" -> "v (2).words.json").
+        destino = (destino_srt.with_name(destino_srt.stem + ".words.json") if destino_srt
+                   else ruta_libre(base, ".words.json"))
+        destino.write_text(a_json_palabras(resultado.palabras or []), encoding="utf-8")
         escritos.append(destino)
     return escritos, contenido_srt
