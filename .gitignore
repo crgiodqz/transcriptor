@@ -5,6 +5,7 @@ __pycache__/
 bin/
 build/
 dist/
+respaldo_exe/
 *.spec.bak
 .env
 .env.*
