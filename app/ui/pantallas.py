@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QInputDialog,
                                QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPlainTextEdit, QScrollArea,
                                QSpinBox, QVBoxLayout, QWidget)
 
@@ -332,12 +332,6 @@ class PantallaAjustes(QWidget):
             valores.addLayout(col)
             w.valueChanged.connect(self._formato_editado)
         t.capa.addLayout(valores)
-        self.chk_palabras = QCheckBox("Exportar tiempos por palabra (.json)")
-        self.chk_palabras.setChecked(bool(a["exportar_palabras_json"]))
-        self.chk_palabras.toggled.connect(lambda v: self._guardar("exportar_palabras_json", v))
-        t.capa.addWidget(self.chk_palabras)
-        t.capa.addWidget(etiqueta("Guarda un archivo .words.json al lado del .srt, con el inicio y el fin de cada "
-                                  "palabra, para animar texto en otra herramienta.", "ayuda"))
         capa.addWidget(t)
         self._cargar_presets()
 

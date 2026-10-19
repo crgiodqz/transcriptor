@@ -104,21 +104,35 @@ def test_subtitulos_guarda_al_lado_del_video(ventana, tmp_path, audio_de_prueba)
 
 
 @requiere_ffmpeg
-def test_subtitulos_json_de_palabras_desde_ajustes(ventana, tmp_path, audio_de_prueba):
+def test_subtitulos_json_de_palabras_desde_la_pestana(ventana, tmp_path, audio_de_prueba):
     import json
     video = audio_de_prueba(tmp_path / "Con json.wav", [("tono", 2)])
-    from app.ui.pantallas import PantallaAjustes
-    pantalla = ventana.findChildren(PantallaAjustes)[0]
-    assert not pantalla.chk_palabras.isChecked()          # apagado por defecto
-    pantalla.chk_palabras.setChecked(True)                # lo enciende el usuario
-    assert ventana.servicios.ajustes["exportar_palabras_json"] is True
     p = ventana.subtitulos
+    assert not p.chk_palabras.isChecked()                 # apagado por defecto
+    p.chk_palabras.setChecked(True)                       # lo enciende el usuario
+    assert ventana.servicios.ajustes["exportar_palabras_json"] is True
     p.entrada.agregar_archivos([str(video)])
     p.iniciar()
     esperar(lambda: not p.trabajando())
     datos = json.loads((tmp_path / "Con json.words.json").read_text(encoding="utf-8"))
     assert [d["text"] for d in datos] == ["Texto", "número", "1."]
-    assert datos[0] == {"text": "Texto", "start": 0.1, "end": 0.4}
+    assert datos[0] == {"id": "w0", "text": "Texto", "start": 0.1, "end": 0.4}
+
+
+@requiere_ffmpeg
+def test_subtitulos_solo_json(ventana, tmp_path, audio_de_prueba):
+    video = audio_de_prueba(tmp_path / "Solo json.wav", [("tono", 2)])
+    p = ventana.subtitulos
+    p.entrada.agregar_archivos([str(video)])
+    p.chk_srt.setChecked(False)
+    p.chk_txt.setChecked(False)
+    assert not p.btn_iniciar.isEnabled()                  # sin nada elegido no arranca
+    p.chk_palabras.setChecked(True)
+    assert p.btn_iniciar.isEnabled()
+    p.iniciar()
+    esperar(lambda: not p.trabajando())
+    assert (tmp_path / "Solo json.words.json").exists()
+    assert not (tmp_path / "Solo json.srt").exists()
 
 
 @requiere_ffmpeg

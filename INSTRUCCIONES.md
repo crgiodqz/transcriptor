@@ -3,7 +3,8 @@
 App de escritorio para transcribir con la API de OpenAI.
 
 - **Audio rápido**: audios de WhatsApp o videos → texto limpio, copiado solo al portapapeles. Usa `gpt-transcribe`.
-- **Subtítulos**: video o link → `.srt` y/o `.txt`. Usa `whisper-1`, el único modelo que da el tiempo de cada palabra.
+- **Subtítulos**: video o link → `.srt`, `.txt` y/o `.words.json` (tiempo de cada palabra, en el formato de
+  HyperFrames: se copia como `transcript.json`). Usa `whisper-1`, el único modelo que da el tiempo de cada palabra.
 
 ## Requisito (una sola vez)
 

@@ -135,11 +135,50 @@ def base_salida(fuente: Fuente, cliente: str, carpeta_urls: str, hoy: date | Non
     return Path(carpeta_urls) / "_".join(partes)
 
 
+DURACION_MINIMA_PALABRA = 0.1  # Whisper a veces da start == end; así ninguna palabra dura 0 s
+
+
+def estirar_palabras_cortas(palabras: list[Palabra], minimo: float = DURACION_MINIMA_PALABRA) -> list[Palabra]:
+    """Da a cada palabra al menos `minimo` segundos, sin superponerlas.
+
+    Primero usa el silencio de después y el de antes; si no alcanza, le saca tiempo
+    a la palabra vecina (solo lo que le sobre por encima del mínimo).
+    """
+    ps = [Palabra(p.texto, p.inicio, p.fin) for p in palabras]
+    for i, p in enumerate(ps):
+        falta = minimo - (p.fin - p.inicio)
+        if falta <= 1e-9:
+            continue
+        ant = ps[i - 1] if i > 0 else None
+        sig = ps[i + 1] if i + 1 < len(ps) else None
+        tomar = min(falta, max(0.0, sig.inicio - p.fin) if sig else falta)  # silencio después
+        p.fin += tomar
+        falta -= tomar
+        tomar = min(falta, max(0.0, p.inicio - (ant.fin if ant else 0.0)))  # silencio antes
+        p.inicio -= tomar
+        falta -= tomar
+        if ant and falta > 1e-9:  # de la palabra anterior
+            tomar = min(falta, max(0.0, ant.fin - ant.inicio - minimo))
+            ant.fin -= tomar
+            p.inicio = min(p.inicio, ant.fin)
+            falta -= tomar
+        if sig and falta > 1e-9:  # de la palabra siguiente
+            tomar = min(falta, max(0.0, sig.fin - sig.inicio - minimo))
+            sig.inicio += tomar
+            p.fin = max(p.fin, sig.inicio)
+    return ps
+
+
 def a_json_palabras(palabras: list[Palabra]) -> str:
-    """Lista [{"text", "start", "end"}] con los tiempos (en segundos) del archivo completo."""
-    datos = [{"text": p.texto, "start": round(p.inicio, 3), "end": round(p.fin, 3)}
-             for p in palabras if p.texto.strip()]
-    return json.dumps(datos, ensure_ascii=False, indent=2) + "\n"
+    """Lista [{"id", "text", "start", "end"}] en segundos del archivo completo, una palabra por línea.
+
+    Es el formato de transcripción que usa HyperFrames (ids "w0", "w1", …).
+    """
+    palabras = estirar_palabras_cortas([p for p in palabras if p.texto.strip()])
+    lineas = [json.dumps({"id": f"w{n}", "text": p.texto, "start": round(p.inicio, 3), "end": round(p.fin, 3)},
+                         ensure_ascii=False)
+              for n, p in enumerate(palabras)]
+    return "[\n" + ",\n".join(lineas) + "\n]\n" if lineas else "[]\n"
 
 
 def guardar_subtitulos(resultado: Resultado, formato: Formato, base: Path,

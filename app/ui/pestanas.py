@@ -390,9 +390,14 @@ class PestanaSubtitulos(PestanaTrabajo):
         fila.addSpacing(12)
         self.chk_srt = QCheckBox(".srt")
         self.chk_txt = QCheckBox(".txt")
+        self.chk_palabras = QCheckBox("palabras (.json)")
+        self.chk_palabras.setToolTip("Guarda un .words.json con el inicio y el fin de cada palabra, "
+                                     "para animar texto en HyperFrames u otra herramienta.")
         self.chk_srt.setChecked(self.s.ajustes["salida_srt"])
         self.chk_txt.setChecked(self.s.ajustes["salida_txt"])
-        for c, clave in ((self.chk_srt, "salida_srt"), (self.chk_txt, "salida_txt")):
+        self.chk_palabras.setChecked(bool(self.s.ajustes["exportar_palabras_json"]))
+        for c, clave in ((self.chk_srt, "salida_srt"), (self.chk_txt, "salida_txt"),
+                         (self.chk_palabras, "exportar_palabras_json")):
             c.toggled.connect(lambda v, k=clave: self._salida(k, v))
             fila.addWidget(c)
         capa.addLayout(fila)
@@ -451,9 +456,10 @@ class PestanaSubtitulos(PestanaTrabajo):
 
     def _actualizar_botones(self):
         super()._actualizar_botones()
-        if hasattr(self, "chk_srt") and not (self.chk_srt.isChecked() or self.chk_txt.isChecked()):
+        if hasattr(self, "chk_palabras") and not (self.chk_srt.isChecked() or self.chk_txt.isChecked()
+                                                   or self.chk_palabras.isChecked()):
             self.btn_iniciar.setEnabled(False)
-            self.btn_iniciar.setText("Elegí .srt o .txt")
+            self.btn_iniciar.setText("Elegí qué guardar")
 
     def procesar(self, fuente, ctx, avisar):
         formato = Formato.desde_dict(self.s.ajustes["formato_subtitulos"])
@@ -467,7 +473,7 @@ class PestanaSubtitulos(PestanaTrabajo):
         # Se toman al empezar (el trabajo corre en otro hilo).
         self._cliente_trabajo = self.cliente()
         self._srt, self._txt = self.chk_srt.isChecked(), self.chk_txt.isChecked()
-        self._palabras_json = bool(self.s.ajustes["exportar_palabras_json"])
+        self._palabras_json = self.chk_palabras.isChecked()
         super().iniciar()
 
     def al_listo(self, id_, r):
